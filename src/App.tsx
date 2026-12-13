@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   auth,
-  isUserVerifiedOwner,
+  checkIsVerifiedOwner,
   subscribeDispatches,
   subscribeOwnerArticles,
   subscribePublishedArticles,
@@ -28,9 +28,16 @@ import { ArticleReaderModal } from './components/ArticleReaderModal';
 import { OwnerAuthModal } from './components/OwnerAuthModal';
 import { EditorialStudio } from './components/EditorialStudio';
 
+function isRedactionEntryRoute(): boolean {
+  const hash = window.location.hash.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  return hash === '#/redaction' || hash === '#redaction' || path === '/redaction';
+}
+
 function NewsAppContent() {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
 
   const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
   const [ownerArticles, setOwnerArticles] = useState<Article[]>([]);
@@ -43,20 +50,60 @@ function NewsAppContent() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
 
-  const isOwner = isUserVerifiedOwner(currentUser);
-
-  // Track Firebase Auth readiness
+  // Track Firebase Auth readiness & verify owner securely via SHA-256 hash
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      const verified = await checkIsVerifiedOwner(user);
+      if (!active) return;
       setCurrentUser(user);
+      setIsOwner(verified);
       setAuthReady(true);
-      if (isUserVerifiedOwner(user) && authModalOpen) {
+      if (verified && isRedactionEntryRoute()) {
+        window.history.replaceState(null, '', window.location.pathname || '/');
         setAuthModalOpen(false);
         setStudioOpen(true);
       }
     });
-    return unsubscribe;
-  }, [authModalOpen]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Private owner entry: #/redaction route or Ctrl/Cmd+Shift+E shortcut
+  useEffect(() => {
+    const handleLocationRoute = () => {
+      if (!isRedactionEntryRoute()) return;
+      if (isOwner) {
+        window.history.replaceState(null, '', window.location.pathname || '/');
+        setAuthModalOpen(false);
+        setStudioOpen(true);
+      } else {
+        setAuthModalOpen(true);
+      }
+    };
+
+    handleLocationRoute();
+    window.addEventListener('hashchange', handleLocationRoute);
+
+    const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        if (isOwner) {
+          setStudioOpen(true);
+        } else {
+          setAuthModalOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+
+    return () => {
+      window.removeEventListener('hashchange', handleLocationRoute);
+      window.removeEventListener('keydown', handleShortcut);
+    };
+  }, [isOwner]);
 
   // Subscribe to public published articles & public timeline dispatches
   useEffect(() => {
@@ -137,11 +184,16 @@ function NewsAppContent() {
     return { leadArticle: lead, secondaryArticles: secondary };
   }, [displayedArticles]);
 
-  const handleOpenEditorOrAuth = () => {
+  const handleOpenEditorOnlyIfOwner = () => {
     if (isOwner) {
       setStudioOpen(true);
-    } else {
-      setAuthModalOpen(true);
+    }
+  };
+
+  const handleCloseAuthModal = () => {
+    setAuthModalOpen(false);
+    if (isRedactionEntryRoute()) {
+      window.history.replaceState(null, '', window.location.pathname || '/');
     }
   };
 
@@ -158,7 +210,7 @@ function NewsAppContent() {
     <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
       <Header
         isOwnerSignedIn={isOwner}
-        onOpenEditorOrAuth={handleOpenEditorOrAuth}
+        onOpenEditorOrAuth={handleOpenEditorOnlyIfOwner}
         onNavigateSection={handleNavigateSection}
       />
 
@@ -207,10 +259,7 @@ function NewsAppContent() {
         )}
       </main>
 
-      <Footer
-        onOpenEditorOrAuth={handleOpenEditorOrAuth}
-        onNavigateSection={handleNavigateSection}
-      />
+      <Footer onNavigateSection={handleNavigateSection} />
 
       <ArticleReaderModal
         article={selectedArticle}
@@ -220,11 +269,13 @@ function NewsAppContent() {
       <OwnerAuthModal
         isOpen={authModalOpen}
         currentUser={currentUser}
-        onClose={() => setAuthModalOpen(false)}
+        isOwner={isOwner}
+        onClose={handleCloseAuthModal}
       />
 
       <EditorialStudio
         isOpen={studioOpen && isOwner}
+        ownerEmail={currentUser?.email ?? ''}
         ownerArticles={ownerArticles}
         dispatches={dispatches}
         onClose={() => setStudioOpen(false)}

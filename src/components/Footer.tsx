@@ -1,9 +1,8 @@
 interface FooterProps {
-  onOpenEditorOrAuth: () => void;
   onNavigateSection: (sectionId: string) => void;
 }
 
-export function Footer({ onOpenEditorOrAuth, onNavigateSection }: FooterProps) {
+export function Footer({ onNavigateSection }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
@@ -56,24 +55,24 @@ export function Footer({ onOpenEditorOrAuth, onNavigateSection }: FooterProps) {
 
           <div className="md:col-span-3">
             <p className="text-xs font-semibold text-[#1C1917] mb-3">
-              Rédaction
+              Édition locale
             </p>
             <p className="text-xs text-[#57534E] mb-3">
               Casablanca · Sidi Maârouf, Maroc
             </p>
             <button
               type="button"
-              onClick={onOpenEditorOrAuth}
+              onClick={() => onNavigateSection('timeline')}
               className="text-xs font-semibold text-[#1E3A8A] hover:underline"
             >
-              Accès propriétaire &amp; rédaction
+              Consulter le fil d’actualité
             </button>
           </div>
         </div>
 
         <div className="pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#78716C]">
           <span>© {year} Sidi Marouf Actualité. Tous droits réservés.</span>
-          <span>Casablanca · Édition numérique synchronisée</span>
+          <span>Casablanca · Édition numérique</span>
         </div>
       </div>
     </footer>

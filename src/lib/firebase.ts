@@ -41,7 +41,8 @@ import {
   slugifyFrench,
 } from '../types/news';
 
-export const OWNER_EMAIL = 'hananeradio25@gmail.com';
+const OWNER_EMAIL_HASH =
+  '5911742e00192ab2fa58a21d924bfe75dcefe18a4ec3c24ecc6f9f4aa4b0528b';
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 
 const app = initializeApp(firebaseConfig);
@@ -113,9 +114,22 @@ async function testConnection() {
 }
 void testConnection();
 
-export function isUserVerifiedOwner(user: User | null): boolean {
-  if (!user) return false;
-  return user.email === OWNER_EMAIL && user.emailVerified === true;
+async function sha256Hex(value: string): Promise<string> {
+  const data = new TextEncoder().encode(value.trim().toLowerCase());
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function checkIsVerifiedOwner(user: User | null): Promise<boolean> {
+  if (!user || !user.email || user.emailVerified !== true) return false;
+  try {
+    const digest = await sha256Hex(user.email);
+    return digest === OWNER_EMAIL_HASH;
+  } catch {
+    return false;
+  }
 }
 
 export async function signInOwnerWithGoogle() {

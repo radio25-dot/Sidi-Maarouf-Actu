@@ -63,14 +63,24 @@ export function Header({
 
         {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenEditorOrAuth}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FBF9F5] bg-[#1C1917] hover:bg-[#292524] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
-          >
-            <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isOwnerSignedIn ? 'Studio Rédaction' : 'Espace Rédaction'}</span>
-          </button>
+          {isOwnerSignedIn ? (
+            <button
+              type="button"
+              onClick={onOpenEditorOrAuth}
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FBF9F5] bg-[#1C1917] hover:bg-[#292524] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+            >
+              <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Studio Rédaction</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleNav('timeline')}
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FBF9F5] bg-[#1C1917] hover:bg-[#292524] rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+            >
+              <span>Fil en direct</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -106,19 +116,21 @@ export function Header({
               </a>
             ))}
           </nav>
-          <div className="pt-2 border-t border-[#E6E0D6]">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenEditorOrAuth();
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FBF9F5] bg-[#1C1917] hover:bg-[#292524] rounded-md transition-colors min-h-[44px]"
-            >
-              <PenLine className="w-4 h-4" aria-hidden="true" />
-              <span>{isOwnerSignedIn ? 'Studio Rédaction' : 'Espace Rédaction'}</span>
-            </button>
-          </div>
+          {isOwnerSignedIn && (
+            <div className="pt-2 border-t border-[#E6E0D6]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenEditorOrAuth();
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FBF9F5] bg-[#1C1917] hover:bg-[#292524] rounded-md transition-colors min-h-[44px]"
+              >
+                <PenLine className="w-4 h-4" aria-hidden="true" />
+                <span>Studio Rédaction</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

@@ -31,7 +31,6 @@ import {
 } from '../types/news';
 import {
   FIREBASE_PROJECT_ID,
-  OWNER_EMAIL,
   createArticle,
   createDispatch,
   deleteArticle,
@@ -45,6 +44,7 @@ import { EditorialImage } from './EditorialImage';
 
 interface EditorialStudioProps {
   isOpen: boolean;
+  ownerEmail: string;
   ownerArticles: Article[];
   dispatches: Dispatch[];
   onClose: () => void;
@@ -54,6 +54,7 @@ type StudioTab = 'write' | 'flash' | 'manage' | 'deploy';
 
 export function EditorialStudio({
   isOpen,
+  ownerEmail,
   ownerArticles,
   dispatches,
   onClose,
@@ -362,7 +363,7 @@ export function EditorialStudio({
         <div className="bg-white border-b border-[#E6E0D6] px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[#9A3412]">
-              Propriétaire vérifié · {OWNER_EMAIL}
+              Propriétaire vérifié · {ownerEmail}
             </p>
             <h2 id="studio-title" className="font-serif text-xl sm:text-2xl font-semibold text-[#1C1917]">
               Studio de Rédaction — Sidi Marouf Actualité
