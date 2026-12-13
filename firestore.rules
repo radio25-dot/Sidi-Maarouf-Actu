@@ -1,0 +1,178 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwnerEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'hananeradio25@gmail.com';
+    }
+
+    function isOwner() {
+      return isVerifiedOwnerEmail()
+        || (isSignedIn() && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'sidi-marouf',
+        'casablanca',
+        'economie-tech',
+        'mobilite',
+        'culture',
+        'environnement'
+      ];
+    }
+
+    function isValidIcon(icon) {
+      return icon in [
+        'building',
+        'train',
+        'cpu',
+        'landmark',
+        'palette',
+        'leaf',
+        'megaphone'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+        'title', 'subtitle', 'slug', 'category', 'content',
+        'coverImage', 'coverCaption', 'authorName', 'authorUid',
+        'status', 'featured', 'readingTimeMinutes', 'locationTag',
+        'iconName', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'subtitle', 'slug', 'category', 'content',
+        'coverImage', 'coverCaption', 'authorName', 'authorUid',
+        'status', 'featured', 'readingTimeMinutes', 'locationTag',
+        'iconName', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+      && data.subtitle is string && data.subtitle.size() <= 320
+      && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 180 && data.slug.matches('^[a-z0-9-]+$')
+      && isValidCategory(data.category)
+      && data.content is string && data.content.size() >= 20 && data.content.size() <= 25000
+      && data.coverImage is string && data.coverImage.size() <= 1000
+      && data.coverCaption is string && data.coverCaption.size() <= 240
+      && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+      && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+      && data.status in ['draft', 'published']
+      && data.featured is bool
+      && data.readingTimeMinutes is int && data.readingTimeMinutes >= 1 && data.readingTimeMinutes <= 60
+      && data.locationTag is string && data.locationTag.size() >= 1 && data.locationTag.size() <= 80
+      && isValidIcon(data.iconName)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDispatch(data) {
+      return data.keys().hasAll([
+        'headline', 'summary', 'category', 'iconName',
+        'location', 'priority', 'linkedArticleId',
+        'authorUid', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'headline', 'summary', 'category', 'iconName',
+        'location', 'priority', 'linkedArticleId',
+        'authorUid', 'createdAt', 'updatedAt'
+      ])
+      && data.headline is string && data.headline.size() >= 5 && data.headline.size() <= 200
+      && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 600
+      && isValidCategory(data.category)
+      && isValidIcon(data.iconName)
+      && data.location is string && data.location.size() >= 1 && data.location.size() <= 80
+      && data.priority in ['normal', 'urgent']
+      && data.linkedArticleId is string && data.linkedArticleId.size() <= 128
+      && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /articles/{articleId} {
+      // Published articles are readable publicly; drafts are owner-only.
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isOwner());
+      allow list: if existing().status == 'published' || isOwner();
+
+      allow create: if isSignedIn()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner();
+
+      allow update: if isSignedIn()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'slug', 'category', 'content',
+          'coverImage', 'coverCaption', 'authorName', 'status',
+          'featured', 'readingTimeMinutes', 'locationTag',
+          'iconName', 'updatedAt'
+        ])
+        && isOwner();
+
+      allow delete: if isValidId(articleId) && isOwner();
+    }
+
+    match /dispatches/{dispatchId} {
+      // News timeline flashes are public editorial content.
+      allow get: if isValidId(dispatchId);
+      allow list: if true;
+
+      allow create: if isSignedIn()
+        && isValidId(dispatchId)
+        && isValidDispatch(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner();
+
+      allow update: if isSignedIn()
+        && isValidId(dispatchId)
+        && isValidDispatch(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'headline', 'summary', 'category', 'iconName',
+          'location', 'priority', 'linkedArticleId', 'updatedAt'
+        ])
+        && isOwner();
+
+      allow delete: if isValidId(dispatchId) && isOwner();
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, write: if false;
+    }
+  }
+}

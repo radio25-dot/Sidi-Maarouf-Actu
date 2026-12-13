@@ -1,0 +1,6 @@
+{
+  "name": "Sidi Marouf Actualité",
+  "description": "Journal numérique indépendant et fil d'actualité en temps réel pour Sidi Maârouf et Casablanca.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

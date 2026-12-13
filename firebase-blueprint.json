@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "An editorial news article published on Sidi Marouf Actualité.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Primary article headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 320,
+          "description": "Article deck or summary."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-friendly slug."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "sidi-marouf",
+            "casablanca",
+            "economie-tech",
+            "mobilite",
+            "culture",
+            "environnement"
+          ],
+          "description": "Editorial section category."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 25000,
+          "description": "Full editorial body text."
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Image path or HTTPS URL for the cover."
+        },
+        "coverCaption": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Caption beneath the cover image."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Author display byline."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner author."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published"],
+          "description": "Publication visibility state."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the article is promoted as lead story."
+        },
+        "readingTimeMinutes": {
+          "type": "integer",
+          "description": "Estimated reading duration in minutes (1 to 60)."
+        },
+        "locationTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Neighborhood or district tag in Casablanca."
+        },
+        "iconName": {
+          "type": "string",
+          "enum": [
+            "building",
+            "train",
+            "cpu",
+            "landmark",
+            "palette",
+            "leaf",
+            "megaphone"
+          ],
+          "description": "Icon identifier for timeline rendering."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "slug",
+        "category",
+        "content",
+        "coverImage",
+        "coverCaption",
+        "authorName",
+        "authorUid",
+        "status",
+        "featured",
+        "readingTimeMinutes",
+        "locationTag",
+        "iconName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Dispatch": {
+      "title": "Dispatch",
+      "description": "Chronological timeline flash news item for Sidi Marouf & Casablanca.",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200,
+          "description": "Short chronological headline."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600,
+          "description": "Concise dispatch summary."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "sidi-marouf",
+            "casablanca",
+            "economie-tech",
+            "mobilite",
+            "culture",
+            "environnement"
+          ],
+          "description": "Editorial section category."
+        },
+        "iconName": {
+          "type": "string",
+          "enum": [
+            "building",
+            "train",
+            "cpu",
+            "landmark",
+            "palette",
+            "leaf",
+            "megaphone"
+          ],
+          "description": "Timeline visual icon identifier."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Casablanca or Sidi Marouf location."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "urgent"],
+          "description": "Editorial priority on timeline."
+        },
+        "linkedArticleId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Optional ID of an associated long-form article."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner author."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "headline",
+        "summary",
+        "category",
+        "iconName",
+        "location",
+        "priority",
+        "linkedArticleId",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized editorial owner record.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["owner"],
+          "description": "Role label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Published news articles (publicly readable) and owner drafts (owner-only)."
+    },
+    "/dispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/Dispatch" },
+      "description": "Public chronological news timeline dispatches managed exclusively by the owner."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Owner authorization registry (read-only for authenticated self-check)."
+    }
+  }
+}
